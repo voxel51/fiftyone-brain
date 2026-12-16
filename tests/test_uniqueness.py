@@ -8,7 +8,9 @@ Uniqueness tests.
 import os
 import unittest
 
-import eta.core.storage as etas
+import numpy as np
+from PIL import Image
+
 import eta.core.utils as etau
 
 import fiftyone as fo
@@ -28,18 +30,16 @@ def test_uniqueness():
 
 
 def test_gray():
-    """Test default support for handling grayscale images.
-
-    Requires Voxel51 Google Drive credentials to download the test data.
-    """
+    """Test default support for handling grayscale images."""
     with etau.TempDir() as tmpdir:
-        tmp_zip = os.path.join(tmpdir, "data.zip")
-        tmp_data = os.path.join(tmpdir, "brain_grayscale_test_data")
-        client = etas.GoogleDriveStorageClient()
-        client.download("1ECeNnLmKQCHxlVdRqGefV5eXOD_OkmWx", tmp_zip)
-        etau.extract_zip(tmp_zip, delete_zip=True)
+        rng = np.random.default_rng(51)
+        for i in range(16):
+            pixels = rng.integers(0, 256, size=(64, 64), dtype=np.uint8)
+            Image.fromarray(pixels).save(
+                os.path.join(tmpdir, "%02d.png" % i)
+            )
 
-        dataset = fo.Dataset.from_dir(tmp_data, fo.types.ImageDirectory)
+        dataset = fo.Dataset.from_dir(tmpdir, fo.types.ImageDirectory)
 
         fob.compute_uniqueness(dataset)
         print(dataset)

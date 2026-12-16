@@ -78,7 +78,6 @@ jobs:
       FIFTYONE_MODEL_ZOO_DIR: ${{ github.workspace }}/.fiftyone
     permissions:
       contents: read
-      id-token: write
     strategy:
       fail-fast: false
       matrix:
@@ -108,17 +107,6 @@ jobs:
           path: eta
           ref: main
           repository: voxel51/eta
-      # ETA tests will create a storage client which,
-      # in it's __init__, tries to log in to GCP.
-      # See tests/tests_uniqueness.py
-      - name: Authenticate to Google Cloud
-        uses: google-github-actions/auth@v3
-        with:
-          project_id: ${{ secrets.REPO_GCP_PROJECT }}
-          service_account: ${{ secrets.REPO_GCP_SERVICE_ACCOUNT }}
-          workload_identity_provider: ${{ secrets.REPO_GOOGLE_WORKLOAD_IDP }}
-      - name: Set Up Cloud SDK
-        uses: google-github-actions/setup-gcloud@v3
       - name: Set up Python ${{ matrix.python }}
         uses: actions/setup-python@v7
         with:
