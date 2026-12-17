@@ -73,11 +73,30 @@ jobs:
     needs: [build]
     runs-on: ubuntu-latest
     env:
+      # fiftyone-db ships no mongod for the runner's Ubuntu release, so the
+      # tests use the service below
+      FIFTYONE_DATABASE_URI: mongodb://localhost:27017
       FIFTYONE_DATASET_ZOO_DIR: ${{ github.workspace }}/.fiftyone
       FIFTYONE_DO_NOT_TRACK: true
       FIFTYONE_MODEL_ZOO_DIR: ${{ github.workspace }}/.fiftyone
     permissions:
       contents: read
+    services:
+      mongo:
+        image: mongo:8
+        # MongoDB 8 refuses to start on kernels 6.19.0-7.0.13 (the runner
+        # image is on 7.0) unless TCMalloc's rseq per-CPU caches are off;
+        # see https://jira.mongodb.org/browse/SERVER-125742
+        env:
+          GLIBC_TUNABLES: glibc.pthread.rseq=1
+        ports:
+          - 27017:27017
+        options: >-
+          --tmpfs /data/db
+          --health-cmd "mongosh --quiet --eval 'db.runCommand({ ping: 1 }).ok'"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
     strategy:
       fail-fast: false
       matrix:
